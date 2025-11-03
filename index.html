@@ -1,0 +1,168 @@
+<script>
+let modoGestion = false;
+const carreras = [
+  {id:'matematica',nombre:'Profesorado de Matemática'},
+  {id:'lengua',nombre:'Profesorado de Lengua y Literatura'},
+  {id:'biologia',nombre:'Profesorado de Biología'},
+  {id:'historia',nombre:'Profesorado de Historia'},
+  {id:'educacionespecial',nombre:'Profesorado de Educación Especial con orientación en Discapacidad Intelectual'},
+  {id:'educacionfisica',nombre:'Profesorado de Educación Física'}
+];
+let imagenesPorCarrera = {};
+
+// ---- FUNCIÓN MOSTRAR SECCIONES ----
+function mostrar(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  const seccion = document.getElementById(id);
+  if (seccion) seccion.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---- AL CARGAR LA PÁGINA ----
+window.addEventListener('DOMContentLoaded',()=>{
+  const guardado = localStorage.getItem('contenidoGuardado');
+  if (guardado && guardado.trim() !== '') {
+    // Restaurar solo si hay contenido válido
+    document.body.innerHTML = guardado;
+  } else {
+    // Cargar estructura normal
+    const contenedor = document.getElementById('contenedorCarreras');
+    if (contenedor){
+      carreras.forEach(c=>{
+        contenedor.innerHTML += `
+          <div class="col-md-4">
+            <div class="card">
+              <img src="https://via.placeholder.com/400x250?text=${encodeURIComponent(c.nombre)}" class="card-img-top" data-id="${c.id}">
+              <div class="card-body">
+                <h5>${c.nombre}</h5>
+                <button class="btn btn-info w-100" onclick="abrirCarrera('${c.id}','${c.nombre}')">Más información…</button>
+              </div>
+            </div>
+          </div>`;
+      });
+    }
+    const select = document.getElementById('selectCarrera');
+    if (select){
+      carreras.forEach(c=> select.innerHTML += `<option value="${c.id}">${c.nombre}</option>`);
+    }
+  }
+
+  // Restaurar imágenes si existen
+  const imgsGuardadas = localStorage.getItem('imagenesPorCarrera');
+  if (imgsGuardadas) imagenesPorCarrera = JSON.parse(imgsGuardadas);
+});
+
+// ---- ABRIR CARRERA ----
+function abrirCarrera(id,nombre){
+  const imgs = imagenesPorCarrera[id] || [`https://via.placeholder.com/350x250?text=${encodeURIComponent(nombre)}`];
+  const slides = imgs.map((src,i)=>`<div class="carousel-item ${i===0?'active':''}"><img src="${src}" class="d-block w-100"></div>`).join('');
+  document.getElementById('detalleCarrera').innerHTML = `
+  <div class="row">
+    <div class="col-md-8">
+      <h2 class="text-primary fw-bold mb-3 editable">${nombre}</h2>
+      <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#perfil">Perfil del egresado</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#plan">Plan de estudios</a></li>
+      </ul>
+      <div class="tab-content">
+        <div id="perfil" class="tab-pane fade show active">
+          <p class="editable text-dark">El ${nombre} tiene una duración de <b>4 años</b>.</p>
+          <ul><li class="editable">Brindar un sólido respaldo conceptual.</li>
+          <li class="editable">Promover actividades interdisciplinarias.</li></ul>
+        </div>
+        <div id="plan" class="tab-pane fade">
+          <p class="text-muted editable">Aprobado por resoluciones MCECyT Nº 274/15 y SPEPM Nº 303/15</p>
+          ${[1,2,3,4].map(a=>`
+          <div class="year-header editable">AÑO ${a}</div>
+          <table class="table table-bordered text-start mt-2 editable-table">
+            <thead><tr><th>Espacio Curricular</th><th>Régimen</th></tr></thead>
+            <tbody><tr><td class="editable">Ejemplo de materia ${a}.1</td><td class="editable">Anual</td></tr></tbody>
+          </table>
+          <button class="add-row" onclick="agregarFila(this)">➕ Agregar fila</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div id="carousel${id}" class="carousel slide mb-3" data-bs-ride="carousel">
+        <div class="carousel-inner">${slides}</div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#carousel${id}" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carousel${id}" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+      </div>
+      <div class="p-3 border rounded">
+        <p class="editable"><b>Duración:</b> 4 años</p>
+        <p class="editable"><b>Modalidad:</b> presencial</p>
+        <p class="editable"><b>Título:</b> Profesor/a de ${nombre}</p>
+      </div>
+    </div>
+  </div>`;
+  mostrar('paginaCarrera');
+}
+
+// ---- AGREGAR FILAS EN PLAN DE ESTUDIO ----
+function agregarFila(btn){
+  if(!modoGestion)return;
+  const tabla=btn.previousElementSibling.querySelector('tbody');
+  const nueva=tabla.insertRow();
+  nueva.innerHTML=`<td contenteditable="true">Nueva materia</td><td contenteditable="true">Anual</td>`;
+}
+
+// ---- LOGIN ----
+document.addEventListener('submit',e=>{
+  if(e.target.id==='loginForm'){
+    e.preventDefault();
+    const user=document.getElementById('usuario').value.trim();
+    const pass=document.getElementById('clave').value.trim();
+    if(user==='admin'&&pass==='braslavsky2025'){
+      modoGestion=true;
+      document.getElementById('panelAdmin').style.display='block';
+      document.querySelectorAll('.editable').forEach(e=>e.setAttribute('contenteditable','true'));
+      document.querySelectorAll('.add-row').forEach(b=>b.style.display='inline-block');
+      alert('Modo gestión activado');
+      bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+    } else alert('Credenciales incorrectas');
+  }
+});
+
+// ---- GUARDAR CAMBIOS ----
+function guardarCambios(){
+  localStorage.setItem('contenidoGuardado',document.body.innerHTML);
+  alert('Cambios guardados correctamente.');
+}
+
+// ---- RESTAURAR ----
+function restaurar(){
+  if(confirm('¿Restaurar versión original?')){
+    localStorage.removeItem('contenidoGuardado');
+    location.reload();
+  }
+}
+
+// ---- SALIR DE GESTIÓN ----
+function salirGestion(){
+  modoGestion=false;
+  document.querySelectorAll('[contenteditable]').forEach(e=>e.setAttribute('contenteditable','false'));
+  document.querySelectorAll('.add-row').forEach(b=>b.style.display='none');
+  document.getElementById('panelAdmin').style.display='none';
+  alert('Modo gestión desactivado');
+}
+
+// ---- SUBIR IMÁGENES ----
+document.addEventListener('change',e=>{
+  if(e.target.id==='subirImagen'){
+    const files=[...e.target.files];
+    const id=document.getElementById('selectCarrera').value;
+    if(files.length){
+      imagenesPorCarrera[id]=[];
+      files.forEach(f=>{
+        const r=new FileReader();
+        r.onload=()=>{
+          imagenesPorCarrera[id].push(r.result);
+          localStorage.setItem('imagenesPorCarrera', JSON.stringify(imagenesPorCarrera));
+        };
+        r.readAsDataURL(f);
+      });
+      alert('Imágenes cargadas para '+id.toUpperCase());
+    }
+  }
+});
+</script>
